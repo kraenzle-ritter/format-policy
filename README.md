@@ -31,6 +31,11 @@ was before that rule is kept, and the outcome is recorded.
 | **Command** | How a tool is called — `identify`, `characterize`, `transform` or `verify` — by a template or a handler class |
 | **Rule** | When and what for: phase, format match (MIME, PRONOM, extension), ingest routes, a precheck that may veto it, transforms, a verification, and what becomes of the original |
 
+A rule keeps the format of the file: a result Siegfried identifies under
+another PRONOM ID fails the rule. A rule that converts into another format
+names the formats it may produce, `'target' => ['pronom_ids' => ['fmt/477']]`;
+a result in any other format still fails.
+
 Every entry has a stable key and an English label and description. **Keys are
 never deleted or given a new meaning**: events recorded on files name them.
 Retire a rule and add its successor under a new key with `replaces`.

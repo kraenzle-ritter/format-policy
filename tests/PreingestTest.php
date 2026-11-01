@@ -37,7 +37,7 @@ final class PreingestTest extends TestCase
     {
         parent::setUp();
 
-        $this->state = (object) ['identifications' => 0, 'verificationPasses' => true];
+        $this->state = (object) ['identifications' => 0, 'verificationPasses' => true, 'resultPronom' => null];
 
         $this->app->instance('qj.identify', new class($this->state) implements IdentifiesFormat
         {
@@ -46,6 +46,11 @@ final class PreingestTest extends TestCase
             public function identify(Command $command, string $binary, string $file): Identification
             {
                 $this->state->identifications++;
+
+                // The rule's result, when a test makes it another format.
+                if ($this->state->resultPronom !== null && str_starts_with(basename($file), 'qj_half-')) {
+                    return new Identification($this->state->resultPronom, 'text/plain', 'Another Format');
+                }
 
                 return pathinfo($file, PATHINFO_EXTENSION) === 'csv'
                     ? new Identification('x-fmt/18', 'text/csv', 'Comma Separated Values')
@@ -124,6 +129,40 @@ final class PreingestTest extends TestCase
         $this->assertSame('discarded', $outcome->details['original']);
 
         $this->assertWorkDirIsRemoved($result);
+    }
+
+    public function test_a_rule_keeps_the_format_unless_it_names_another(): void
+    {
+        $this->usePolicy([]);
+        $this->state->resultPronom = 'fmt/999';
+
+        $outcome = $this->preingest($this->textFile(), 'media_add')->outcomes[0];
+
+        $this->assertSame(RuleOutcome::FAILED, $outcome->status);
+        $this->assertSame('the format changed from x-fmt/111 to fmt/999', $outcome->details['message']);
+    }
+
+    public function test_a_rule_converts_into_the_formats_it_names(): void
+    {
+        $this->usePolicy(['target' => ['pronom_ids' => ['fmt/999']]]);
+        $this->state->resultPronom = 'fmt/999';
+
+        $result = $this->preingest($this->textFile(), 'media_add');
+
+        $this->assertTrue($result->changed());
+        $this->assertSame(RuleOutcome::OK, $result->outcomes[0]->status);
+        $this->assertSame(['x-fmt/111', 'fmt/999'], [$result->outcomes[0]->details['before']['pronom'], $result->outcomes[0]->details['after']['pronom']]);
+    }
+
+    public function test_a_rule_converts_into_no_format_it_does_not_name(): void
+    {
+        $this->usePolicy(['target' => ['pronom_ids' => ['fmt/999']]]);
+        $this->state->resultPronom = 'fmt/998';
+
+        $outcome = $this->preingest($this->textFile(), 'media_add')->outcomes[0];
+
+        $this->assertSame(RuleOutcome::FAILED, $outcome->status);
+        $this->assertSame('the format changed from x-fmt/111 to fmt/998', $outcome->details['message']);
     }
 
     public function test_a_failing_command_ingests_the_original(): void

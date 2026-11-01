@@ -6,6 +6,11 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-01
+
+### Added
+- A rule may name the formats it converts into, `'target' => ['pronom_ids' => [...]]` (`Rule::$targetPronomIds`). `Preingest` accepts a result under another PRONOM ID only when it is one of them; any other change still fails the rule, and a rule without a target keeps the format as before (`tiff_zip`). For Anton's first format-changing rule, PDF/X to PDF/A-2b (anton#565).
+
 ## [0.2.3] - 2026-10-23
 
 ### Added

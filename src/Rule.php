@@ -30,6 +30,7 @@ final readonly class Rule
      * @param  list<string>  $excludeSources
      * @param  list<array<string, mixed>>  $skipWhen  facts that, all matching, veto the rule
      * @param  list<string>  $transforms
+     * @param  list<string>  $targetPronomIds  the formats the rule converts into; empty: it keeps the format
      */
     public function __construct(
         public string $key,
@@ -51,6 +52,7 @@ final readonly class Rule
         public bool $enabledByDefault,
         public bool $retired,
         public ?string $replaces,
+        public array $targetPronomIds = [],
     ) {}
 
     /**
@@ -82,6 +84,7 @@ final readonly class Rule
             enabledByDefault: (bool) ($entry['enabled_by_default'] ?? false),
             retired: (bool) ($entry['retired'] ?? false),
             replaces: isset($entry['replaces']) ? (string) $entry['replaces'] : null,
+            targetPronomIds: array_values(array_map('strval', (array) ($entry['target']['pronom_ids'] ?? []))),
         );
     }
 

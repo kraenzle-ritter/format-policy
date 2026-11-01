@@ -332,7 +332,9 @@ final class Preingest
             $after = $this->identify($current);
             $details['after'] = $this->describe($current, $after) + ['path' => $current];
 
-            if ($identification->pronomId !== null && $after->pronomId !== $identification->pronomId) {
+            // A rule keeps the format, unless it names the formats it
+            // converts into: then into those, and into no other.
+            if ($identification->pronomId !== null && $after->pronomId !== $identification->pronomId && ! in_array($after->pronomId, $rule->targetPronomIds, true)) {
                 return RuleOutcome::failed($rule->key, $details + ['original' => 'ingested', 'message' => "the format changed from {$identification->pronomId} to {$after->pronomId}"]);
             }
 
