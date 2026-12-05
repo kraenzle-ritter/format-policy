@@ -161,7 +161,7 @@ $verdict = $scope->check($identification);   // isAccepted(), isWarning(), isRef
 $scope->derives($identification);            // false: no access copy, and none is missing
 ```
 
-Formats are named by PRONOM id, MIME type or MIME family (`image/*`). A file whose format was not identified is outside every list that is not empty. Like the rules, the scope only judges: refusing a file or skipping its access copy is the program's work.
+Formats are named by PRONOM id, MIME type or MIME family (`image/*`), in any case; `FormatScope::isEntry()` and `FormatScope::isMode()` tell a settings form what to refuse, and `fromArray()` drops what is not an entry. `acceptsEverything()` and `derivesEverything()` say whether a list is empty. A file whose format was not identified is outside every list that is not empty. Like the rules, the scope only judges: refusing a file or skipping its access copy is the program's work.
 
 ## Testing
 

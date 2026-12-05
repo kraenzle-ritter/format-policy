@@ -84,6 +84,37 @@ final class FormatScopeTest extends TestCase
         $this->assertSame($scope->toArray(), FormatScope::fromArray($scope->toArray())->toArray());
     }
 
+    /**
+     * Lotte and Anton's settings form refuse the same entries (anton#881).
+     */
+    public function test_it_tells_a_valid_entry_and_mode(): void
+    {
+        foreach (['fmt/95', 'x-fmt/392', 'FMT/95', 'image/jpeg', 'image/*', 'application/vnd.ms-excel'] as $entry) {
+            $this->assertTrue(FormatScope::isEntry($entry), $entry);
+        }
+        foreach (['pdf', '.pdf', 'fmt/', 'fmt/abc', 'image/', '*/*', 'image /jpeg', ''] as $entry) {
+            $this->assertFalse(FormatScope::isEntry($entry), $entry);
+        }
+        $this->assertTrue(FormatScope::isMode('Warn'));
+        $this->assertFalse(FormatScope::isMode('shout'));
+    }
+
+    public function test_pronom_ids_and_the_mode_ignore_case_and_invalid_entries_are_dropped(): void
+    {
+        $scope = FormatScope::fromArray(['accepted' => ['FMT/95', 'pdf'], 'mode' => 'Warn']);
+
+        $this->assertSame(['accepted' => ['fmt/95'], 'mode' => 'warn', 'derived' => []], $scope->toArray());
+        $this->assertTrue($scope->check(new Identification('fmt/95', 'application/pdf', 'PDF/A-1a'))->isAccepted());
+    }
+
+    public function test_it_says_whether_it_takes_everything(): void
+    {
+        $this->assertTrue(FormatScope::fromArray([])->acceptsEverything());
+        $this->assertTrue(FormatScope::fromArray([])->derivesEverything());
+        $this->assertFalse(FormatScope::fromArray(['accepted' => ['fmt/95']])->acceptsEverything());
+        $this->assertFalse(FormatScope::fromArray(['derived' => ['image/*']])->derivesEverything());
+    }
+
     private function tiff(): Identification
     {
         return new Identification('fmt/353', 'image/tiff', 'Tagged Image File Format');

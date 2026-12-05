@@ -10,7 +10,8 @@ namespace KraenzleRitter\FormatPolicy;
  * tenant's rule does not change with where its files are kept.
  *
  * Each list names formats by PRONOM id (`fmt/95`, `x-fmt/392`), MIME type
- * (`image/jpeg`) or MIME family (`image/*`). An empty list means every
+ * (`image/jpeg`) or MIME family (`image/*`), in any case; what is none of
+ * these is dropped (`isEntry()`). An empty list means every
  * format, which is the behaviour before scopes existed. An identification
  * with neither PRONOM id nor MIME type is outside any list that is not empty.
  *
@@ -41,13 +42,49 @@ final readonly class FormatScope
      */
     public static function fromArray(array $settings): self
     {
-        $mode = $settings['mode'] ?? self::MODE_REFUSE;
+        $mode = is_string($settings['mode'] ?? null) ? strtolower(trim($settings['mode'])) : self::MODE_REFUSE;
 
         return new self(
             self::entries($settings['accepted'] ?? []),
             $mode === self::MODE_WARN ? self::MODE_WARN : self::MODE_REFUSE,
             self::entries($settings['derived'] ?? []),
         );
+    }
+
+    /**
+     * Whether a text names a format: a PRONOM id (`fmt/95`, `x-fmt/392`), a
+     * MIME type (`image/jpeg`) or a MIME family (`image/*`), in any case. A
+     * settings form refuses what this refuses; `fromArray()` drops it.
+     */
+    public static function isEntry(string $entry): bool
+    {
+        $entry = strtolower(trim($entry));
+
+        if (preg_match('#^(x-)?fmt/#', $entry) === 1) {
+            return preg_match('#^(x-)?fmt/\d+$#', $entry) === 1;
+        }
+
+        return preg_match('#^[a-z0-9][a-z0-9!\#$&^_.+-]*/([a-z0-9][a-z0-9!\#$&^_.+-]*|\*)$#', $entry) === 1;
+    }
+
+    /**
+     * Whether a text is a mode, in any case: `refuse` or `warn`.
+     */
+    public static function isMode(string $mode): bool
+    {
+        return in_array(strtolower(trim($mode)), [self::MODE_REFUSE, self::MODE_WARN], true);
+    }
+
+    /** Whether every format is accepted: no list, today's behaviour. */
+    public function acceptsEverything(): bool
+    {
+        return $this->accepted === [];
+    }
+
+    /** Whether every format gets an access copy: no list, today's behaviour. */
+    public function derivesEverything(): bool
+    {
+        return $this->derived === [];
     }
 
     /**
@@ -60,7 +97,7 @@ final readonly class FormatScope
 
     public function check(Identification $identification): ScopeVerdict
     {
-        if ($this->accepted === [] || self::matches($this->accepted, $identification)) {
+        if ($this->acceptsEverything() || self::matches($this->accepted, $identification)) {
             return ScopeVerdict::accepted();
         }
 
@@ -79,7 +116,7 @@ final readonly class FormatScope
      */
     public function derives(Identification $identification): bool
     {
-        return $this->derived === [] || self::matches($this->derived, $identification);
+        return $this->derivesEverything() || self::matches($this->derived, $identification);
     }
 
     /**
@@ -87,7 +124,7 @@ final readonly class FormatScope
      */
     private static function matches(array $entries, Identification $identification): bool
     {
-        $pronomId = $identification->pronomId;
+        $pronomId = $identification->pronomId === null ? null : strtolower(trim($identification->pronomId));
         $mimeType = $identification->mimeType === null ? null : strtolower(trim(explode(';', $identification->mimeType)[0]));
 
         foreach ($entries as $entry) {
@@ -121,7 +158,8 @@ final readonly class FormatScope
     }
 
     /**
-     * PRONOM ids keep their case; MIME types are compared in lower case.
+     * The valid entries of a list, in lower case: Siegfried writes `fmt/95`,
+     * and MIME types are case-insensitive.
      *
      * @return list<string>
      */
@@ -133,11 +171,13 @@ final readonly class FormatScope
 
         $entries = [];
         foreach ($list as $entry) {
-            if (! is_string($entry) || trim($entry) === '') {
+            if (! is_string($entry)) {
                 continue;
             }
-            $entry = trim($entry);
-            $entries[] = str_contains($entry, '/') && ! preg_match('#^x?-?fmt/#i', $entry) ? strtolower($entry) : $entry;
+            if (! self::isEntry($entry)) {
+                continue;
+            }
+            $entries[] = strtolower(trim($entry));
         }
 
         return array_values(array_unique($entries));
