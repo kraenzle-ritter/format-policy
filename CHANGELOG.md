@@ -6,6 +6,9 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- `FormatScope` and `ScopeVerdict`: which formats a tenant accepts (refuse or warn) and which of them get an access copy, by PRONOM id, MIME type or MIME family; empty lists keep every format. Anton's local pipeline and Lotte apply the same scope (anton#881).
+
 ## [0.3.0] - 2026-11-01
 
 ### Added

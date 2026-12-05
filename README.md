@@ -144,6 +144,25 @@ writes what changed and returns it as `rule`, `from`, `to`. Unknown and
 retired keys are ignored. Texts come from `format-policy::rules.*` (de, en,
 fr, it); the catalogue's labels and descriptions carry the same four.
 
+## Format scope per tenant
+
+Which formats a tenant accepts, and which of them get an access copy, is a `FormatScope` (anton#881). Anton's local pipeline and Lotte apply the same scope; the program stores it per tenant and lets an archive set it.
+
+```php
+use KraenzleRitter\FormatPolicy\FormatScope;
+
+$scope = FormatScope::fromArray([
+    'accepted' => ['fmt/95', 'fmt/354', 'image/jpeg'], // empty: every format
+    'mode' => 'refuse',                                 // or 'warn': let in, report
+    'derived' => ['application/pdf', 'image/*'],        // empty: every format
+]);
+
+$verdict = $scope->check($identification);   // isAccepted(), isWarning(), isRefused(), reason()
+$scope->derives($identification);            // false: no access copy, and none is missing
+```
+
+Formats are named by PRONOM id, MIME type or MIME family (`image/*`). A file whose format was not identified is outside every list that is not empty. Like the rules, the scope only judges: refusing a file or skipping its access copy is the program's work.
+
 ## Testing
 
 ```bash
