@@ -12,8 +12,10 @@ namespace KraenzleRitter\FormatPolicy;
  * Each list names formats by PRONOM id (`fmt/95`, `x-fmt/392`), MIME type
  * (`image/jpeg`) or MIME family (`image/*`), in any case; what is none of
  * these is dropped (`isEntry()`). An empty list means every
- * format, which is the behaviour before scopes existed. An identification
- * with neither PRONOM id nor MIME type is outside any list that is not empty.
+ * format, which is the behaviour before scopes existed. A file whose format
+ * could not be identified (no PRONOM id) and that no MIME entry names is
+ * refused with `refuseUnidentified`, the default, and otherwise let in with a
+ * warning (anton#881, AK 6.12.2026); in mode `warn` it is let in either way.
  *
  * The scope only judges; refusing a file or skipping its access copy is the
  * caller's work, as with the rules of the preingest.
@@ -32,6 +34,7 @@ final readonly class FormatScope
         public array $accepted = [],
         public string $mode = self::MODE_REFUSE,
         public array $derived = [],
+        public bool $refuseUnidentified = true,
     ) {}
 
     /**
@@ -48,6 +51,7 @@ final readonly class FormatScope
             self::entries($settings['accepted'] ?? []),
             $mode === self::MODE_WARN ? self::MODE_WARN : self::MODE_REFUSE,
             self::entries($settings['derived'] ?? []),
+            self::flag($settings['refuse_unidentified'] ?? null, true),
         );
     }
 
@@ -88,17 +92,24 @@ final readonly class FormatScope
     }
 
     /**
-     * @return array{accepted: list<string>, mode: string, derived: list<string>}
+     * @return array{accepted: list<string>, mode: string, derived: list<string>, refuse_unidentified: bool}
      */
     public function toArray(): array
     {
-        return ['accepted' => $this->accepted, 'mode' => $this->mode, 'derived' => $this->derived];
+        return ['accepted' => $this->accepted, 'mode' => $this->mode, 'derived' => $this->derived, 'refuse_unidentified' => $this->refuseUnidentified];
     }
 
     public function check(Identification $identification): ScopeVerdict
     {
         if ($this->acceptsEverything() || self::matches($this->accepted, $identification)) {
             return ScopeVerdict::accepted();
+        }
+
+        if (! self::isIdentified($identification) && ! $this->refuseUnidentified) {
+            return ScopeVerdict::warning(sprintf(
+                'The format %s could not be identified; this archive takes such files.',
+                self::describe($identification),
+            ));
         }
 
         $reason = sprintf(
@@ -117,6 +128,39 @@ final readonly class FormatScope
     public function derives(Identification $identification): bool
     {
         return $this->derivesEverything() || self::matches($this->derived, $identification);
+    }
+
+    /** Whether the identification found a PRONOM id; Siegfried's `UNKNOWN` is none. */
+    private static function isIdentified(Identification $identification): bool
+    {
+        $pronomId = trim((string) $identification->pronomId);
+
+        return $pronomId !== '' && strtoupper($pronomId) !== 'UNKNOWN';
+    }
+
+    /**
+     * A setting's yes or no as stores keep it: a boolean, 0/1 or a word.
+     * Null or an unknown word is the default; blank is no.
+     */
+    private static function flag(mixed $value, bool $default): bool
+    {
+        if (is_bool($value)) {
+            return $value;
+        }
+        if (is_int($value)) {
+            return $value !== 0;
+        }
+        if (is_string($value)) {
+            $value = strtolower(trim($value));
+            if (in_array($value, ['1', 'true', 'yes', 'on'], true)) {
+                return true;
+            }
+            if (in_array($value, ['0', 'false', 'no', 'off', ''], true)) {
+                return false;
+            }
+        }
+
+        return $default;
     }
 
     /**

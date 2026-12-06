@@ -155,13 +155,14 @@ $scope = FormatScope::fromArray([
     'accepted' => ['fmt/95', 'fmt/354', 'image/jpeg'], // empty: every format
     'mode' => 'refuse',                                 // or 'warn': let in, report
     'derived' => ['application/pdf', 'image/*'],        // empty: every format
+    'refuse_unidentified' => false,                     // default true: refuse what was not identified
 ]);
 
 $verdict = $scope->check($identification);   // isAccepted(), isWarning(), isRefused(), reason()
 $scope->derives($identification);            // false: no access copy, and none is missing
 ```
 
-Formats are named by PRONOM id, MIME type or MIME family (`image/*`), in any case; `FormatScope::isEntry()` and `FormatScope::isMode()` tell a settings form what to refuse, and `fromArray()` drops what is not an entry. `acceptsEverything()` and `derivesEverything()` say whether a list is empty. A file whose format was not identified is outside every list that is not empty. Like the rules, the scope only judges: refusing a file or skipping its access copy is the program's work.
+Formats are named by PRONOM id, MIME type or MIME family (`image/*`), in any case; `FormatScope::isEntry()` and `FormatScope::isMode()` tell a settings form what to refuse, and `fromArray()` drops what is not an entry. `acceptsEverything()` and `derivesEverything()` say whether a list is empty. A file whose format was not identified (no PRONOM id) and that no MIME entry names is outside every list that is not empty: with `refuse_unidentified` (the default, as before 0.5) it is refused in mode `refuse`; set to false, it is let in with a warning. The option takes a boolean, 0/1 or a word (`true`, `false`, `yes`, `no`). Like the rules, the scope only judges: refusing a file or skipping its access copy is the program's work.
 
 ## Testing
 
