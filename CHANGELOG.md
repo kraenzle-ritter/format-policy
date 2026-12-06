@@ -6,6 +6,8 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-06
+
 ### Added
 - `FormatScope::$refuseUnidentified`, setting key `refuse_unidentified`: whether a file whose format could not be identified (no PRONOM id, or Siegfried's `UNKNOWN`) and that no MIME entry names is refused in mode `refuse`. Default `true`, the behaviour of 0.4, also when the key is missing; set to `false`, `check()` lets such a file in with a warning. `toArray()` carries the key; `fromArray()` reads a boolean, 0/1 or a word. For the archive's option in Anton, off by default there (anton#881).
 
