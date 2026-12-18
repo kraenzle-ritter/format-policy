@@ -164,6 +164,40 @@ $scope->derives($identification);            // false: no access copy, and none 
 
 Formats are named by PRONOM id, MIME type or MIME family (`image/*`), in any case; `FormatScope::isEntry()` and `FormatScope::isMode()` tell a settings form what to refuse, and `fromArray()` drops what is not an entry. `acceptsEverything()` and `derivesEverything()` say whether a list is empty. A file whose format was not identified (no PRONOM id) and that no MIME entry names is outside every list that is not empty: with `refuse_unidentified` (the default, as before 0.5) it is refused in mode `refuse`; set to false, it is let in with a warning. The option takes a boolean, 0/1 or a word (`true`, `false`, `yes`, `no`). Like the rules, the scope only judges: refusing a file or skipping its access copy is the program's work.
 
+## Check level of a file
+
+How far a file has passed the checks, in one value to filter and count by. `CheckRating` sums up the latest outcomes the program already has and checks nothing itself:
+
+```php
+use KraenzleRitter\FormatPolicy\CheckRating;
+use KraenzleRitter\FormatPolicy\FormatListLevel;
+use KraenzleRitter\FormatPolicy\ValidationState;
+
+$rating = CheckRating::of(
+    fixity: true,                              // false: differs; null: no checksum
+    virusFree: true,                           // false: virus found; null: not checked
+    pronomId: 'fmt/353',                       // null: not identified
+    validation: ValidationState::Valid,        // Invalid, NotValidated, NotValidatable
+    consistent: true,                          // false: extension, content and PRONOM id contradict
+    listed: FormatListLevel::Accepted,         // the archive's format list; null: not on it
+);
+
+$rating->level;          // CheckLevel::Accepted (4)
+$rating->gap;            // CheckGap::NotPreferred; null at the highest level
+$rating->gap?->label();  // in the language of the application
+```
+
+| Level | | Requires, besides the level before |
+|---|---|---|
+| 0 | unchecked | |
+| 1 | stored | checksum kept and right, no virus found |
+| 2 | identified | PRONOM id |
+| 3 | validated | valid for its format, no contradiction between extension, content and PRONOM id |
+| 4 | accepted | the archive's format list accepts the format |
+| 5 | preferred | the archive's format list prefers it |
+
+A format without a validator stays at level 2 with the gap `NotValidatable`. The level is an evaluation, not a preservation event: compute it anew when a file was checked again or the format list changed.
+
 ## Testing
 
 ```bash
