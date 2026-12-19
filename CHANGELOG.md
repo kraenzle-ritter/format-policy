@@ -4,7 +4,7 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.6.0] - 2026-12-19
 
 ### Added
 - `CheckRating::of()`: how far a file has passed the checks, as a `CheckLevel` from 0 (unchecked) to 5 (in a format the archive prefers), with the `CheckGap` that keeps it from the next level. It sums up outcomes the program already has (checksum, virus check, PRONOM id, `ValidationState`, consistency, `FormatListLevel`) and checks nothing itself, so that Anton and Lotte rate alike. Labels in de, en, fr, it (`format-policy::check-level`).
